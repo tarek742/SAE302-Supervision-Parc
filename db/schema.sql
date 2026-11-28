@@ -37,3 +37,9 @@ CREATE TABLE thresholds (
     disk_crit       REAL NOT NULL DEFAULT 95,
     offline_after_s INTEGER NOT NULL DEFAULT 60
 );
+
+ALTER TYPE  user_role    OWNER TO sae_app;
+ALTER TABLE users        OWNER TO sae_app;
+ALTER TABLE agents       OWNER TO sae_app;
+ALTER TABLE measures     OWNER TO sae_app;
+ALTER TABLE thresholds   OWNER TO sae_app;
