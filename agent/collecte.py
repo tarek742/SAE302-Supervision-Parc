@@ -22,7 +22,7 @@ def recuperer_metrique():
     Diff_octets_envoyés = psutil.net_io_counters().bytes_sent - Ancien_octets_envoyés
     Diff_octets_reçus = psutil.net_io_counters().bytes_recv - Ancien_octets_reçus
 
-    infos = {"cpu":cpu, "ram":ram, "disque":disque, "octets_envoyes":Diff_octets_envoyés, "octets_recus":Diff_octets_reçus}
+    infos = {"type": "metrics","cpu":cpu, "ram":ram, "disque":disque, "octets_envoyes":Diff_octets_envoyés, "octets_recus":Diff_octets_reçus}
     return infos
 
 def simulation_metrique():
