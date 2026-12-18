@@ -32,6 +32,31 @@
     {% endif %}
   </p>
 
+  <div id="graphiques" data-api="{{ url_for('api_mesures', agent_id=agent.id) }}">
+    <div class="entete-graphique">
+      <h2>Évolution</h2>
+      <div class="periodes">
+        <button type="button" data-periode="1h" class="actif">1 h</button>
+        <button type="button" data-periode="24h">24 h</button>
+        <button type="button" data-periode="7j">7 jours</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      {% for cle, nom in [('cpu', 'CPU'), ('ram', 'RAM'), ('disk', 'Disque')] %}
+      <div class="stat">
+        <span class="stat-titre">{{ nom }}</span>
+        <span>moy. <strong data-stat="{{ cle }}-moy">–</strong></span>
+        <span>min. <strong data-stat="{{ cle }}-min">–</strong></span>
+        <span>max. <strong data-stat="{{ cle }}-max">–</strong></span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="zone-graphique"><canvas id="courbes"></canvas></div>
+    <p class="discret" id="info-graphique"></p>
+  </div>
+
   <h2>{{ mesures|length }} dernière(s) mesure(s)</h2>
 
   {% if mesures %}
@@ -63,4 +88,9 @@
   <p class="vide">Aucune mesure reçue de cette machine pour l'instant.</p>
   {% endif %}
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='graphiques.js') }}"></script>
 {% endblock %}

@@ -94,6 +94,48 @@ def enregistrer_seuils(agent_id, cpu_crit, ram_crit, disk_crit, offline_after_s)
         )
 
 
+# Période affichée -> taille des tranches pour regrouper les mesures (~300 points max)
+PERIODES = {
+    "1h": ("1 hour", "1 minute"),
+    "24h": ("24 hours", "5 minutes"),
+    "7j": ("7 days", "30 minutes"),
+}
+
+
+def get_serie(agent_id, periode):
+    duree, tranche = PERIODES[periode]
+    with get_connection() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT date_bin(%(tranche)s::interval, ts, TIMESTAMPTZ '2000-01-01') AS t,
+                   AVG(cpu_pct) AS cpu, AVG(ram_pct) AS ram, AVG(disk_pct) AS disk
+            FROM measures
+            WHERE agent_id = %(agent_id)s AND ts >= NOW() - %(duree)s::interval
+            GROUP BY t
+            ORDER BY t
+            """,
+            {"agent_id": agent_id, "duree": duree, "tranche": tranche},
+        )
+        return cur.fetchall()
+
+
+def get_statistiques(agent_id, periode):
+    duree, _ = PERIODES[periode]
+    with get_connection() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT COUNT(*) AS nb,
+                   AVG(cpu_pct)  AS cpu_moy,  MIN(cpu_pct)  AS cpu_min,  MAX(cpu_pct)  AS cpu_max,
+                   AVG(ram_pct)  AS ram_moy,  MIN(ram_pct)  AS ram_min,  MAX(ram_pct)  AS ram_max,
+                   AVG(disk_pct) AS disk_moy, MIN(disk_pct) AS disk_min, MAX(disk_pct) AS disk_max
+            FROM measures
+            WHERE agent_id = %s AND ts >= NOW() - %s::interval
+            """,
+            (agent_id, duree),
+        )
+        return cur.fetchone()
+
+
 def get_historique(agent_id, limite=100):
     with get_connection() as conn, conn.cursor() as cur:
         cur.execute(

@@ -6,7 +6,7 @@ from functools import wraps
 
 import psycopg
 from dotenv import load_dotenv
-from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
+from flask import Flask, abort, flash, jsonify, redirect, render_template, request, session, url_for
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
@@ -170,6 +170,42 @@ def historique(agent_id):
         return redirect(url_for("dashboard"))
 
     return render_template("historique.html", agent=agent, mesures=mesures)
+
+
+def arrondi(valeur):
+    return None if valeur is None else round(float(valeur), 1)
+
+
+@app.route("/api/agent/<int:agent_id>/mesures")
+@login_required
+def api_mesures(agent_id):
+    periode = request.args.get("periode", "1h")
+    if periode not in requetes.PERIODES:
+        return jsonify(erreur="Période invalide (1h, 24h ou 7j)."), 400
+
+    try:
+        agent = requetes.get_agent(agent_id)
+        if agent is None:
+            return jsonify(erreur="Agent introuvable."), 404
+        serie = requetes.get_serie(agent_id, periode)
+        stats = requetes.get_statistiques(agent_id, periode)
+    except psycopg.OperationalError:
+        return jsonify(erreur="Base de données indisponible."), 503
+
+    format_date = "%H:%M" if periode == "1h" else "%d/%m %H:%M"
+    return jsonify(
+        periode=periode,
+        etiquettes=[p["t"].astimezone().strftime(format_date) for p in serie],
+        cpu=[arrondi(p["cpu"]) for p in serie],
+        ram=[arrondi(p["ram"]) for p in serie],
+        disk=[arrondi(p["disk"]) for p in serie],
+        seuils={m: float(agent[f"{m}_crit"]) for m in ("cpu", "ram", "disk")},
+        nb_mesures=stats["nb"],
+        stats={
+            m: {k: arrondi(stats[f"{m}_{k}"]) for k in ("moy", "min", "max")}
+            for m in ("cpu", "ram", "disk")
+        },
+    )
 
 
 @app.route("/agent/<int:agent_id>/seuils", methods=["GET", "POST"])
